@@ -52,3 +52,8 @@ native/system/test/bin/
 
 # Generated company-signed CUA release record.
 /packages/experimental/cua-macos/cua-helper.json
+
+# Local education Desktop data, credentials and browser state.
+.learning-desktop/
+# Local verification logs may contain workstation paths; keep them out of public forks.
+apps/learning/verification/

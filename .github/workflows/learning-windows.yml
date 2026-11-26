@@ -1,0 +1,82 @@
+name: Build Personal Learning Desktop Windows EXE
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: learning-windows-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      DSH_TELEMETRY_DISABLED: '1'
+      DSH_DESKTOP_APP_ID: io.github.siykt.personal-learning
+      DSH_DESKTOP_TARGET_PLATFORM: win32
+      DSH_DESKTOP_TARGET_ARCH: x64
+      DSH_GATE_CONCURRENCY: '2'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5.0.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.22.3'
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build original Desktop artifacts and typecheck
+        run: pnpm run build
+      - name: Verify learning behavior
+        run: node --test apps/learning/tests/*.test.mjs
+      - name: Bundle built-in learning profile and plugin
+        run: |
+          pnpm exec tsdown --config-loader native --config apps/learning/tsdown.config.mjs
+      - name: Prepare original bundled runtimes
+        run: pnpm --dir apps/desktop run prepare:runtime
+      - name: Pack original workspace packages
+        run: |
+          $packed = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/.desktop-build/targets/win-x64/packed'
+          pnpm exec tsx apps/desktop/scripts/pack-local-packages.ts --out "$packed/dsh" --concurrency 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir apps/desktop-host pack --pack-destination "$packed/dsh"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run release:pack --family vendor --out "$packed/vendor" --concurrency 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir native/system run build:ts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force "$packed/landlock" | Out-Null
+          pnpm --dir native/system/packages/entry pack --pack-destination "$packed/landlock"
+      - name: Prepare exact Desktop package set
+        run: |
+          pnpm --dir apps/desktop run prepare:packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir apps/desktop run prepare:dsh
+      - name: Package unsigned Windows portable EXE
+        run: pnpm --dir apps/desktop exec electron-builder --config ../learning/electron-builder.config.mjs --win portable --x64 --publish never
+      - name: Hash EXE
+        run: |
+          Get-ChildItem apps/desktop/.desktop-build/learning-windows/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Set-Content "$($_.FullName).sha256" -Encoding utf8
+          }
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: Personal-Learning-Agent-Windows-x64
+          path: |
+            apps/desktop/.desktop-build/learning-windows/*.exe
+            apps/desktop/.desktop-build/learning-windows/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v6.0.0
+        if: failure()
+        with:
+          name: windows-build-diagnostics
+          path: apps/desktop/.desktop-build/packaging-runs/
+          if-no-files-found: ignore

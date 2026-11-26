@@ -9,7 +9,7 @@ import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-prod
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   app,
   BrowserWindow,
@@ -379,6 +379,17 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
 }
 
 async function main(): Promise<void> {
+  if (app.isPackaged && app.getName() === 'Personal Learning Agent') {
+    const location = join(process.resourcesPath, 'learning')
+    const bootstrap = await import(pathToFileURL(join(location, 'bootstrap.mjs')).href)
+    const prepared = bootstrap.prepareDesktop(join(app.getPath('userData'), 'student'), {
+      pluginPath: join(location, 'plugin.mjs'),
+    })
+    await prepared.ready
+    process.env.DSH_HOME = prepared.home
+    process.env.DSH_AGENTS_HOME = join(prepared.root, 'agents')
+    process.env.DSH_TELEMETRY_DISABLED = '1'
+  }
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
