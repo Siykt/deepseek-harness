@@ -55,10 +55,18 @@ jobs:
             $rows = Get-Content $profile -Raw | ConvertFrom-Json
             $plugin = @($rows | Where-Object { $_.insert } | ForEach-Object { $_.insert } | Where-Object { $_.id -eq 'personal-learning' })
             if ($plugin.Count -ne 1 -or !(Test-Path $plugin[0].name)) { throw 'Packaged plugin path is invalid' }
+            $sessionRoot = Join-Path $data 'student/home/sessions'
+            $sessionDeadline = (Get-Date).AddMinutes(2)
+            do {
+              $nativeSession = @(Get-ChildItem $sessionRoot -Directory -Recurse -Filter 'personal-learning-home' -ErrorAction SilentlyContinue)
+              if ($nativeSession.Count -gt 0) { break }
+              Start-Sleep -Seconds 2
+            } while ((Get-Date) -lt $sessionDeadline)
+            if ($nativeSession.Count -eq 0) { throw 'Native learning session never initialized' }
             Start-Sleep -Seconds 15
             $process.Refresh()
             if ($process.HasExited) { throw "EXE exited after initialization: $($process.ExitCode)" }
-            'PASS: real Windows EXE stayed running and created its packaged learning profile plus five durable learning files.' | Tee-Object "$env:SMOKE_BASE/result.txt"
+            'PASS: real Windows EXE stayed running and created its packaged learning profile plus five durable learning files and its native learning session.' | Tee-Object "$env:SMOKE_BASE/result.txt"
           } finally {
             taskkill /PID $process.Id /T /F 2>$null | Out-Null
             $global:LASTEXITCODE = 0
