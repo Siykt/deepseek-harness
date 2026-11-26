@@ -32,7 +32,7 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
       - name: Build original Desktop artifacts and typecheck
-        run: pnpm run build
+        run: pnpm run build --profile local
       - name: Verify learning behavior
         run: node --test apps/learning/tests/*.test.mjs
       - name: Bundle built-in learning profile and plugin
