@@ -1,4 +1,6 @@
-# 验证记录：2026-11-26
+# 首次本地验证记录：2026-11-26
+
+后续 Windows Actions 已完成全量构建和 EXE 启动验证，最新结果见 [WINDOWS-BUILD.md](WINDOWS-BUILD.md)。以下保留首次本地实现时的历史结果和阻塞。
 
 基线 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`；本地分支 `feat/personal-learning-desktop`。macOS arm64，可读写本地文件系统。系统 Node `22.22.2`，为本项目下载并按官方 SHASUMS256 校验了本地 Node `24.22.3`，没有改全局软件。pnpm `11.28.5`。`DEEPSEEK_API_KEY` 是否存在的检查返回 false，未打印任何凭据。
 

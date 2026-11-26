@@ -1,6 +1,6 @@
 # Personal Learning Agent：dsh Desktop 教育版 MVP
 
-这是可移植的本地 Desktop 开发版扩展，不是已签名安装包。保留官方 Electron 界面、Desktop Host 和原生插件装配；没有启动另一个 Web 产品。代码在 `apps/learning/`，根命令为 `pnpm run learning:desktop`。
+已有 Windows x64 未签名便携 EXE，构建、下载和启动验证见 [WINDOWS-BUILD.md](WINDOWS-BUILD.md)。源码仍可作为本地 Desktop 开发版扩展使用。保留官方 Electron 界面、Desktop Host 和原生插件装配；没有启动另一个 Web 产品。代码在 `apps/learning/`，根命令为 `pnpm run learning:desktop`。
 
 官方上游：https://github.com/deepseek-ai/deepseek-harness 。本地基线 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，根包和 Desktop 版本 `0.2.3-alpha.2`，MIT（保留仓库 LICENSE）。本地分支 `feat/personal-learning-desktop`；未创建用户 GitHub fork，未推送、发布或修改任何远程。官方 API 更新文档 https://api-docs.deepseek.com/updates/ 在 2026-11-26 核实模型名 `deepseek-flash`；默认复用原生 `deepseek-official` 路由和凭据发现。
 
